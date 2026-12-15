@@ -16,20 +16,16 @@ An official plugin for [m3u-editor](https://github.com/m3ue/m3u-editor) that aut
 
 ## Requirements
 
-- m3u-editor with plugin support enabled
+- M3U Editor 1.0 or newer, with plugins enabled
 - `network_egress` permission (CDN + GitHub Contents API)
 
 ## Installation
 
-Install via the m3u-editor Plugins page using the latest GitHub release, or via Artisan:
+Requires M3U Editor 1.0 or newer: this plugin is JavaScript (plugin API 2). Open **Plugins**, find TV Logos in the list and choose **Install**. M3U Editor downloads the newest release built for its plugin API, checks its SHA-256 and trusts it as an official plugin; then enable it.
 
-```bash
-php artisan plugins:stage-github-release \
-  https://github.com/m3ue/tv-logos-plugin/releases/download/v1.0.2/tv-logos-v1.0.2.zip \
-  --sha256=<checksum>
-```
+Updates show on the plugin's page when a newer release is out. For M3U Editor 0.14 and older, use the `v1.x` releases (PHP).
 
-Once staged, approve the install review in the UI and enable the plugin.
+The match cache (`matches.json`) lives in storage's `plugin-data/tv-logos` folder, the same file the PHP plugin used, so an upgraded install keeps it.
 
 ## Settings
 

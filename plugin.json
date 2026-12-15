@@ -1,12 +1,11 @@
 {
   "id": "tv-logos",
   "name": "TV Logos",
-  "version": "1.0.9",
-  "api_version": "1.0.0",
+  "version": "2.0.0",
+  "api_version": "2.0.0",
   "repository": "m3ue/tv-logos-plugin",
   "description": "Automatically enriches channel logos from the open-source tv-logo/tv-logos or K-yzu/Logos repositories via the jsDelivr CDN.",
-  "entrypoint": "Plugin.php",
-  "class": "AppLocalPlugins\\TvLogos\\Plugin",
+  "entrypoint": "plugin.js",
   "capabilities": [
     "channel_processor"
   ],
@@ -22,9 +21,6 @@
     "hook_subscriptions",
     "queue_jobs"
   ],
-  "schema": {
-    "tables": []
-  },
   "data_ownership": {
     "tables": [],
     "directories": [
