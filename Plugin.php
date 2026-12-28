@@ -76,17 +76,17 @@ class Plugin implements ChannelProcessorPluginInterface, HookablePluginInterface
         'cn' => 'china',
         'hr' => 'croatia',
         'cz' => 'czech-republic',
-        'dk' => 'denmark',
+        'dk' => 'nordic/denmark',
         'eg' => 'egypt',
         'ee' => 'estonia',
-        'fi' => 'finland',
+        'fi' => 'nordic/finland',
         'fr' => 'france',
         'de' => 'germany',
         'gr' => 'greece',
         'hu' => 'hungary',
         'in' => 'india',
         'ie' => 'ireland',
-        'is' => 'iceland',
+        'is' => 'nordic/iceland',
         'il' => 'israel',
         'it' => 'italy',
         'jp' => 'japan',
@@ -100,7 +100,7 @@ class Plugin implements ChannelProcessorPluginInterface, HookablePluginInterface
         'nl' => 'netherlands',
         'nz' => 'new-zealand',
         'ng' => 'nigeria',
-        'no' => 'norway',
+        'no' => 'nordic/norway',
         'pl' => 'poland',
         'pt' => 'portugal',
         'ro' => 'romania',
@@ -112,13 +112,22 @@ class Plugin implements ChannelProcessorPluginInterface, HookablePluginInterface
         'za' => 'south-africa',
         'kr' => 'south-korea',
         'es' => 'spain',
-        'se' => 'sweden',
+        'se' => 'nordic/sweden',
         'ch' => 'switzerland',
         'tr' => 'turkey',
         'ua' => 'ukraine',
         'ae' => 'united-arab-emirates',
         'gb' => 'united-kingdom',
         'us' => 'united-states',
+    ];
+
+    /**
+     * tv-logo/tv-logos filename suffixes that differ from the country code.
+     *
+     * @var array<string, string>
+     */
+    private const FILENAME_SUFFIXES = [
+        'gb' => 'uk',
     ];
 
     public function runAction(string $action, array $payload, PluginExecutionContext $context): PluginActionResult
@@ -508,7 +517,8 @@ class Plugin implements ChannelProcessorPluginInterface, HookablePluginInterface
             return null;
         }
 
-        $filenames = $this->buildFilenamesForSlugs($slugs, $countryCode);
+        $suffix = self::FILENAME_SUFFIXES[$countryCode] ?? $countryCode;
+        $filenames = $this->buildFilenamesForSlugs($slugs, $suffix);
 
         // When an index is available, search all subfolders by basename for best match.
         if ($index !== []) {
@@ -518,7 +528,7 @@ class Plugin implements ChannelProcessorPluginInterface, HookablePluginInterface
                 return $result;
             }
 
-            return $this->compactIndexMatch($slugs, $countryCode, $countryFolder, $channelName, $index);
+            return $this->compactIndexMatch($slugs, $suffix, $countryFolder, $channelName, $index);
         }
 
         // HEAD fallback when index is unavailable.
@@ -716,12 +726,12 @@ class Plugin implements ChannelProcessorPluginInterface, HookablePluginInterface
      * @param  array<int, string>  $slugs
      * @return array<int, string>
      */
-    private function buildFilenamesForSlugs(array $slugs, string $countryCode): array
+    private function buildFilenamesForSlugs(array $slugs, string $suffix): array
     {
         $filenames = [];
 
         foreach ($slugs as $slug) {
-            $filenames[] = "{$slug}-{$countryCode}.png";
+            $filenames[] = "{$slug}-{$suffix}.png";
             $filenames[] = "{$slug}.png";
 
             $parts = explode('-', $slug);
@@ -730,7 +740,7 @@ class Plugin implements ChannelProcessorPluginInterface, HookablePluginInterface
             if (count($parts) > 1 && ! preg_match('/^\d+$/', $lastPart) && ! in_array($lastPart, $qualitySuffixes, true)) {
                 $shortened = implode('-', array_slice($parts, 0, -1));
                 if ($shortened !== '') {
-                    $filenames[] = "{$shortened}-{$countryCode}.png";
+                    $filenames[] = "{$shortened}-{$suffix}.png";
                 }
             }
         }
@@ -756,9 +766,9 @@ class Plugin implements ChannelProcessorPluginInterface, HookablePluginInterface
      * @param  array<int, string>  $slugs
      * @param  array<string, true>  $index
      */
-    private function compactIndexMatch(array $slugs, string $countryCode, string $countryFolder, string $channelName, array $index): ?string
+    private function compactIndexMatch(array $slugs, string $countrySuffix, string $countryFolder, string $channelName, array $index): ?string
     {
-        $suffixes = ["-{$countryCode}.png", '.png'];
+        $suffixes = ["-{$countrySuffix}.png", '.png'];
         $qualityFolders = $this->preferredQualityFolders($channelName);
         $channelSlugTiers = $this->buildCompactMatchCandidateTiers($slugs);
 
@@ -1030,7 +1040,7 @@ class Plugin implements ChannelProcessorPluginInterface, HookablePluginInterface
      */
     private function loadCache(int $cacheTtlDays): array
     {
-        $empty = ['version' => 5, 'cached_at' => now()->toIso8601String(), 'matches' => []];
+        $empty = ['version' => 6, 'cached_at' => now()->toIso8601String(), 'matches' => []];
 
         try {
             if (! Storage::disk('local')->exists(self::CACHE_FILE)) {
@@ -1039,7 +1049,7 @@ class Plugin implements ChannelProcessorPluginInterface, HookablePluginInterface
 
             $data = json_decode((string) Storage::disk('local')->get(self::CACHE_FILE), true);
 
-            if (! is_array($data) || ! isset($data['matches']) || ($data['version'] ?? 1) < 5) {
+            if (! is_array($data) || ! isset($data['matches']) || ($data['version'] ?? 1) < 6) {
                 return $empty;
             }
 
