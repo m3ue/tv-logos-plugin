@@ -4,7 +4,7 @@
 const DEFAULT_GITHUB_REPO = 'tv-logo/tv-logos';
 const DEFAULT_KYZU_REPO = 'K-yzu/Logos';
 const CACHE_FILE = 'matches.json';
-const CACHE_VERSION = 5;
+const CACHE_VERSION = 6;
 const LOG_BATCH_SIZE = 100;
 const PAGE_SIZE = 1000;
 const WRITE_BATCH_SIZE = 500;
@@ -44,17 +44,17 @@ const COUNTRY_FOLDERS = {
     cn: 'china',
     hr: 'croatia',
     cz: 'czech-republic',
-    dk: 'denmark',
+    dk: 'nordic/denmark',
     eg: 'egypt',
     ee: 'estonia',
-    fi: 'finland',
+    fi: 'nordic/finland',
     fr: 'france',
     de: 'germany',
     gr: 'greece',
     hu: 'hungary',
     in: 'india',
     ie: 'ireland',
-    is: 'iceland',
+    is: 'nordic/iceland',
     il: 'israel',
     it: 'italy',
     jp: 'japan',
@@ -68,7 +68,7 @@ const COUNTRY_FOLDERS = {
     nl: 'netherlands',
     nz: 'new-zealand',
     ng: 'nigeria',
-    no: 'norway',
+    no: 'nordic/norway',
     pl: 'poland',
     pt: 'portugal',
     ro: 'romania',
@@ -80,13 +80,18 @@ const COUNTRY_FOLDERS = {
     za: 'south-africa',
     kr: 'south-korea',
     es: 'spain',
-    se: 'sweden',
+    se: 'nordic/sweden',
     ch: 'switzerland',
     tr: 'turkey',
     ua: 'ukraine',
     ae: 'united-arab-emirates',
     gb: 'united-kingdom',
     us: 'united-states',
+};
+
+// tv-logo/tv-logos filename suffixes that differ from the country code.
+const FILENAME_SUFFIXES = {
+    gb: 'uk',
 };
 
 export function runAction(action, payload, ctx) {
@@ -412,12 +417,13 @@ function resolveLogoUrl(ctx, config, channelName, country) {
         return null;
     }
 
-    const filenames = buildFilenamesForSlugs(slugs, country.code);
+    const suffix = FILENAME_SUFFIXES[country.code] ?? country.code;
+    const filenames = buildFilenamesForSlugs(slugs, suffix);
 
     if (hasIndex) {
         return (
             resolveFromIndex(config, filenames, channelName, country.folder, country.byBasename) ??
-            compactIndexMatch(config, slugs, country.code, country.folder, channelName, country.index)
+            compactIndexMatch(config, slugs, suffix, country.folder, channelName, country.index)
         );
     }
 
@@ -540,17 +546,17 @@ function resolveFromIndex(config, filenames, channelName, countryFolder, byBasen
 }
 
 /** The candidate filenames for the slugs, in the order they're tried. */
-function buildFilenamesForSlugs(slugs, countryCode) {
+function buildFilenamesForSlugs(slugs, suffix) {
     const filenames = [];
     for (const slug of slugs) {
-        filenames.push(`${slug}-${countryCode}.png`, `${slug}.png`);
+        filenames.push(`${slug}-${suffix}.png`, `${slug}.png`);
 
         const parts = slug.split('-');
         const lastPart = parts[parts.length - 1];
         if (parts.length > 1 && !/^\d+$/.test(lastPart) && !QUALITY_SUFFIXES.includes(lastPart)) {
             const shortened = parts.slice(0, -1).join('-');
             if (shortened !== '') {
-                filenames.push(`${shortened}-${countryCode}.png`);
+                filenames.push(`${shortened}-${suffix}.png`);
             }
         }
     }
@@ -565,8 +571,8 @@ function preferredQualityFolders(channelName) {
  * The fallback: hyphens stripped from both sides, so hyphenation differences still match
  * ("sport1" and "sport-1-de.png").
  */
-function compactIndexMatch(config, slugs, countryCode, countryFolder, channelName, index) {
-    const suffixes = [`-${countryCode}.png`, '.png'];
+function compactIndexMatch(config, slugs, countrySuffix, countryFolder, channelName, index) {
+    const suffixes = [`-${countrySuffix}.png`, '.png'];
     const qualityFolders = preferredQualityFolders(channelName);
     const tiers = buildCompactMatchCandidateTiers(slugs);
     const paths = Object.keys(index);
